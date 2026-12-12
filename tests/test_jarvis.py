@@ -1277,13 +1277,18 @@ if sys.stdin.read(1)=='f':
             run.assert_not_called()
 
     def test_corrected_folder_sort_uses_the_verified_path(self):
+        workspace = Path(self.directory.name) / "workspace"
+        workspace.mkdir()
+
         def sort(action, payload, cancel):
             self.assertEqual(action, "sort-folder")
             self.assertEqual(payload["scope"], "workspace")
+            self.assertEqual(Path(payload["path"]), workspace)
             self.assertEqual((payload["column"], payload["direction"]), ("size", "desc"))
             return dict(verified=True, handle=17, path=payload["path"])
 
-        with patch.object(self.ollama, "stream_chat", return_value=("MATCH", [])), \
+        with patch("jarvis.known_folder_path", return_value=workspace), \
+                patch.object(self.ollama, "stream_chat", return_value=("MATCH", [])), \
                 patch.object(self.server.desktop_adapter, "execute", side_effect=sort) as run:
             events = self.command("srot workspcae by sze")
             self.assertEqual(events[-1]["state"], "completed", events[-2])
