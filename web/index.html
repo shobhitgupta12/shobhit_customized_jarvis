@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="jarvis-token" content="__JARVIS_TOKEN__" />
+    <title>JARVIS · Local Assistant</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="sidebar">
+        <a class="brand" href="/" aria-label="JARVIS home">
+          <span class="brand-mark"><span></span><span></span><span></span></span>
+          <span><strong>JARVIS</strong><small>LOCAL INTELLIGENCE</small></span>
+        </a>
+
+        <div class="side-label">WORKSPACE</div>
+        <nav class="navigation" aria-label="Main navigation">
+          <button class="nav-item active" data-view="chat">
+            <span class="nav-icon">◈</span> Conversation
+          </button>
+          <button class="nav-item" data-view="memory">
+            <span class="nav-icon">⌘</span> Memory
+          </button>
+          <button class="nav-item" data-view="activity">
+            <span class="nav-icon">◷</span> Activity
+          </button>
+          <button class="nav-item" data-view="care" aria-label="PC care" title="PC care">
+            <span class="nav-icon" aria-hidden="true">♡</span> PC care <span id="care-count" class="hidden"></span>
+          </button>
+        </nav>
+
+        <button type="button" id="new-chat" aria-label="New chat" title="New chat">
+          <span aria-hidden="true">＋</span><span class="new-chat-label">New chat</span>
+        </button>
+        <button type="button" id="history-toggle" aria-label="Chat history" aria-controls="chat-history" aria-expanded="false" title="Chat history">☰</button>
+        <section id="chat-history" aria-label="Chat history">
+          <div class="history-heading">
+            <span class="side-label">CHATS</span>
+            <span id="history-project">General</span>
+            <button type="button" id="history-close" aria-label="Close chat history">×</button>
+          </div>
+          <input type="search" id="chat-filter" placeholder="Search chats" aria-label="Search chat titles" autocomplete="off" />
+          <nav id="chat-list" aria-label="Conversations"></nav>
+        </section>
+        <section class="local-card">
+          <div class="local-heading"><span class="live-dot"></span> PRIVATE BY DESIGN</div>
+          <p>Inference and memory stay on this PC. JARVIS does not expose a public server.</p>
+        </section>
+        <div class="sidebar-footer">
+          <span class="user-avatar">S</span>
+          <span><strong>Shobhit</strong><small>Local profile</small></span>
+          <span class="footer-lock" aria-label="Local only">⌑</span>
+        </div>
+      </aside>
+      <button type="button" id="history-dismiss" aria-label="Dismiss chat history" tabindex="-1"></button>
+
+      <main class="main">
+        <header class="topbar">
+          <div class="view-title">
+            <span class="eyebrow">PERSONAL AI SYSTEM</span>
+            <h1 id="page-title">Conversation</h1>
+          </div>
+          <div class="top-actions">
+            <button class="hidden" id="live-pause" title="Pause listening and cancel pending commands (Esc)">● Pause live</button>
+            <button id="focus-toggle" type="button" aria-pressed="false" title="Toggle live focus view">◉ Focus</button>
+            <div class="connection-pill" id="connection-pill">
+              <span class="status-dot"></span><span id="connection-label">Checking Ollama</span>
+            </div>
+            <button class="icon-button" id="unload-model" title="Unload selected model">⏻</button>
+          </div>
+        </header>
+
+        <section class="view chat-view" id="chat-view">
+          <div class="chat-toolbar">
+            <div class="setting-control project-picker">
+              <label for="project-select">PROJECT</label>
+              <select id="project-select" disabled><option value="">General</option></select>
+            </div>
+            <div class="model-control">
+              <label for="model-select">LOCAL MODEL</label>
+              <select id="model-select" aria-label="Select installed Ollama model"></select>
+            </div>
+            <div class="setting-control">
+              <label for="context-select">CONTEXT</label>
+              <select id="context-select" aria-label="Context window">
+                <option value="2048">2K</option>
+                <option value="4096" selected>4K</option>
+                <option value="8192">8K</option>
+                <option value="16384">16K</option>
+              </select>
+            </div>
+            <details class="advanced-settings">
+              <summary>Inference settings</summary>
+              <div class="settings-popover">
+                <label>Temperature
+                  <select id="temperature-select">
+                    <option value="0.1">Precise · 0.1</option>
+                    <option value="0.4" selected>Balanced · 0.4</option>
+                    <option value="0.7">Creative · 0.7</option>
+                    <option value="1">Open · 1.0</option>
+                  </select>
+                </label>
+                <label>Maximum output
+                  <select id="output-select">
+                    <option value="512">512 tokens</option>
+                    <option value="1024" selected>1024 tokens</option>
+                    <option value="2048">2048 tokens</option>
+                    <option value="4096">4096 tokens</option>
+                  </select>
+                </label>
+                <label>GPU usage
+                  <select id="gpu-select">
+                    <option value="auto" selected>Automatic</option>
+                    <option value="cpu">CPU only</option>
+                  </select>
+                </label>
+                <label>Keep model loaded
+                  <select id="keep-alive-select">
+                    <option value="5m" selected>5 minutes</option>
+                    <option value="30m">30 minutes</option>
+                    <option value="0">Unload after response</option>
+                  </select>
+                </label>
+                <label class="thinking-setting"><input id="think-toggle" type="checkbox" /> Thinking mode</label>
+                <label>Voice input
+                  <select id="input-language" disabled><option>Checking speech engines…</option></select>
+                </label>
+                <label>Microphone
+                  <select id="input-device" disabled><option value="default">Windows default</option></select>
+                </label>
+                <label>Offline voice
+                  <select id="voice-select"><option value="">Checking installed voices…</option></select>
+                </label>
+                <label>Speech rate
+                  <select id="speech-rate">
+                    <option value="-2">Slower</option>
+                    <option value="0" selected>Normal</option>
+                    <option value="2">Faster</option>
+                  </select>
+                </label>
+                <label>Speech volume
+                  <select id="speech-volume">
+                    <option value="50">50%</option>
+                    <option value="80" selected>80%</option>
+                    <option value="100">100%</option>
+                  </select>
+                </label>
+                <label>Automation mode
+                  <select id="automation-mode">
+                    <option value="observer">Observer · read-only</option>
+                    <option value="assistant" selected>Assistant · default</option>
+                    <option value="supervised">Supervised · temporary</option>
+                  </select>
+                </label>
+                <label>Supervised app scope
+                  <select id="supervised-applications" multiple size="3">
+                    <option value="calculator">Calculator</option>
+                    <option value="file_explorer">File Explorer</option>
+                    <option value="notepad">Notepad</option>
+                  </select>
+                </label>
+                <small class="mode-hint">Supervised scope expires after 10 minutes. Ctrl+Alt+F12 cancels active tasks.</small>
+              </div>
+            </details>
+            <button class="text-button hidden" data-view="memory" id="project-link">Project notes</button>
+            <div class="model-hint" id="model-hint">Ollama · local inference</div>
+          </div>
+
+          <div class="chat-layout">
+            <section class="focus-stage" aria-label="Live assistant activity">
+              <canvas id="focus-canvas" aria-hidden="true"></canvas>
+              <div class="focus-caption">
+                <span class="eyebrow">J A R V I S</span>
+                <strong id="focus-phase" role="status">Ready</strong>
+                <span>Ctrl + Alt + J for voice · Esc to exit</span>
+              </div>
+            </section>
+            <section class="conversation-panel">
+              <div class="messages" id="messages" aria-live="polite">
+                <div class="welcome-card" id="welcome-card">
+                  <div class="core-orb"><span></span><i></i></div>
+                  <div class="welcome-kicker">WAITING FOR LOCAL ENGINE</div>
+                  <h2>Good to see you, Shobhit.</h2>
+                  <p>Your local assistant is ready when Ollama is connected.</p>
+                  <div class="suggestions">
+                    <button class="suggestion" data-prompt="What is my current RAM usage?">Check system memory <span>↗</span></button>
+                    <button class="suggestion" data-prompt="Which Ollama models are installed?">List installed models <span>↗</span></button>
+                    <button class="suggestion" data-prompt="Open Calculator and calculate 125 multiplied by 48.">Open Calculator <span>↗</span></button>
+                    <button class="suggestion" data-prompt="List drives">List local drives <span>↗</span></button>
+                    <button class="suggestion" data-prompt="List repos">Find Git repositories <span>↗</span></button>
+                    <button class="suggestion" data-prompt="Open this repo">Open JARVIS repository <span>↗</span></button>
+                  </div>
+                </div>
+              </div>
+              <div class="composer-wrap">
+                <div id="live-strip" class="hidden">
+                  <span id="live-state" role="status"></span>
+                  <meter id="live-level" min="0" max="100" value="0" aria-label="Live microphone level"></meter>
+                  <span id="live-queue"></span>
+                  <span>Say “stop” or press Esc to pause</span>
+                </div>
+                <div class="composer">
+                  <textarea id="message-input" rows="1" maxlength="16000" placeholder="Ask JARVIS anything…" aria-label="Message JARVIS"></textarea>
+                  <div class="composer-actions">
+                    <div class="composer-left">
+                      <button class="text-button" id="live-toggle" title="Continuously listen and run each instruction automatically. Say stop to pause." aria-pressed="false" disabled>▶ Live commands</button>
+                      <button class="text-button mic-button" id="mic-button" title="Start voice input (Ctrl + Alt + J or Alt + M)" aria-keyshortcuts="Control+Alt+J Alt+M" disabled>
+                        <span>◉</span> Push to talk
+                      </button>
+                      <span class="voice-state hidden" id="voice-state" role="status"></span>
+                      <meter class="hidden" id="mic-level" min="0" max="100" value="0" aria-label="Microphone level"></meter>
+                      <button class="text-button hidden" id="cancel-mic" title="Discard voice input (Esc)">Cancel</button>
+                      <label class="voice-replies" title="Read voice and live replies aloud. During playback, only stop commands are accepted by voice.">
+                        <input type="checkbox" id="voice-replies" disabled /> Speak replies
+                      </label>
+                      <button class="text-button" id="screen-button" title="Choose a screen to analyze">
+                        <span>▣</span> Analyze screen
+                      </button>
+                      <span class="privacy-note">Screen is captured only when you choose it.</span>
+                    </div>
+                    <button class="send-button" id="send-button" aria-label="Send message">↑</button>
+                    <button class="stop-button hidden" id="stop-button" aria-label="Stop response">■ Stop</button>
+                    <button class="stop-button hidden" id="stop-speaking" aria-label="Stop speaking">■ Stop voice</button>
+                  </div>
+                </div>
+                <div class="composer-footnote">JARVIS can make mistakes. Verify important actions and information.</div>
+              </div>
+            </section>
+
+            <aside class="inspector">
+              <div class="inspector-heading">
+                <div><span class="eyebrow">LIVE TELEMETRY</span><h2>System status</h2></div>
+                <span class="refresh-indicator" id="refresh-indicator" title="Updates every 5 seconds">↻</span>
+              </div>
+              <div class="metric-grid">
+                <article class="metric-card">
+                  <span class="metric-label">PROCESSOR</span>
+                  <strong class="metric-value" id="cpu-value">—</strong>
+                  <div class="meter"><span id="cpu-meter"></span></div>
+                  <small>CPU utilization</small>
+                </article>
+                <article class="metric-card">
+                  <span class="metric-label">MEMORY</span>
+                  <strong class="metric-value" id="ram-value">—</strong>
+                  <div class="meter"><span id="ram-meter"></span></div>
+                  <small id="ram-detail">RAM usage</small>
+                </article>
+                <article class="metric-card">
+                  <span class="metric-label">GRAPHICS</span>
+                  <strong class="metric-value" id="gpu-value">—</strong>
+                  <div class="meter"><span id="gpu-meter"></span></div>
+                  <small id="gpu-detail">GPU telemetry</small>
+                </article>
+                <article class="metric-card">
+                  <span class="metric-label">STORAGE</span>
+                  <strong class="metric-value" id="disk-value">—</strong>
+                  <div class="meter"><span id="disk-meter"></span></div>
+                  <small>Free on system drive</small>
+                </article>
+              </div>
+
+              <section class="inspector-section">
+                <div class="section-heading"><span>ACTIVE MODEL</span><span class="small-tag">OLLAMA</span></div>
+                <div class="active-model">
+                  <span class="model-glyph">◉</span>
+                  <div><strong id="active-model-name">Not connected</strong><small id="model-capabilities">Select an installed model</small></div>
+                </div>
+              </section>
+              <section class="inspector-section battery-section">
+                <div class="section-heading"><span>BATTERY</span><span id="battery-value">—</span></div>
+                <div class="meter"><span id="battery-meter"></span></div>
+              </section>
+              <section class="inspector-section">
+                <div class="section-heading"><span>RECENT ACTIONS</span><button class="link-button" data-view="activity">View all</button></div>
+                <div class="recent-actions" id="recent-actions"><p class="empty-note">No tool actions yet.</p></div>
+              </section>
+              <section class="inspector-section memory-preview">
+                <div class="section-heading"><span>SAVED MEMORY</span><button class="link-button" data-view="memory">Manage</button></div>
+                <div id="memory-preview" class="memory-preview-list"><p class="empty-note">Nothing saved yet.</p></div>
+              </section>
+            </aside>
+          </div>
+        </section>
+
+        <section class="view secondary-view hidden" id="memory-view">
+          <section id="notebook" class="hidden">
+            <div class="page-intro">
+              <span class="eyebrow">PROJECT NOTEBOOK · MARKDOWN</span>
+              <h2 id="notebook-title"></h2>
+              <p id="notebook-path"></p>
+            </div>
+            <form class="memory-form" id="note-form">
+              <input id="note-input" required maxlength="1000" aria-label="Project note" placeholder="Save a decision, current progress or the next step…" />
+              <button class="primary-button" type="submit">Save note</button>
+            </form>
+            <div class="memory-list" id="note-list"></div>
+          </section>
+          <div class="page-intro">
+            <span class="eyebrow">PRIVATE · STORED LOCALLY</span>
+            <h2>Your memory, under your control.</h2>
+            <p>These personal memories apply across projects. Use the Project menu in Conversation for separate Markdown notes.</p>
+          </div>
+          <form class="memory-form" id="memory-form">
+            <input id="memory-input" maxlength="1000" placeholder="Add a preference, goal, or useful fact…" aria-label="New memory" />
+            <button class="primary-button" type="submit">Save memory</button>
+          </form>
+          <div class="memory-list" id="memory-list"></div>
+        </section>
+
+        <section class="view secondary-view hidden" id="care-view">
+          <div class="care-body">
+            <div class="page-intro">
+              <span class="side-label">LOCAL CHECKS</span>
+              <h2>PC care</h2>
+              <p>Review Windows reports on this device. Checks run about every 15 minutes while JARVIS is open in Assistant mode.</p>
+            </div>
+            <div class="care-tools">
+              <button class="primary-button" id="care-refresh">Check now</button>
+              <label><input type="checkbox" id="care-notify" checked /> Notify me of changes</label>
+              <span id="care-time" role="status"></span>
+            </div>
+            <div class="care-grid">
+              <article>
+                <h3>Storage</h3>
+                <div id="care-drives"></div>
+                <div class="care-tools">
+                  <button class="primary-button" id="care-preview">Review temp files</button>
+                  <button class="primary-button" id="care-large">Find large files</button>
+                  <button class="text-button" data-settings="storage">Windows cleanup ↗</button>
+                </div>
+                <div id="care-review" aria-live="polite"></div>
+                <div id="care-results" aria-live="polite"></div>
+              </article>
+              <article>
+                <h3>Microsoft Defender</h3>
+                <div id="care-security"></div>
+                <p>Past detections may already be resolved. To run a scan, open Windows Security.</p>
+                <button class="text-button" data-settings="security">Windows Security ↗</button>
+              </article>
+              <article>
+                <h3>App errors</h3>
+                <div id="care-errors"></div>
+                <p>Windows records crashes and hangs. These reports can help narrow down a recurring problem.</p>
+              </article>
+              <article>
+                <h3>Possibly unused apps</h3>
+                <div id="care-apps"></div>
+                <p>Based on the last recorded Explorer launch at least 90 days ago. Other launches may be missing. Nothing is uninstalled automatically.</p>
+                <button class="text-button" data-settings="apps">Installed apps ↗</button>
+              </article>
+            </div>
+          </div>
+        </section>
+        <section class="view secondary-view hidden" id="activity-view">
+          <div class="page-intro">
+            <span class="eyebrow">LOCAL ACTION LOG</span>
+            <h2>What JARVIS has done.</h2>
+            <p>Tool names, outcome, and time are logged locally. Tool arguments and conversation text are not included in this log.</p>
+          </div>
+          <div class="activity-list" id="activity-list"></div>
+        </section>
+      </main>
+    </div>
+    <dialog id="project-dialog">
+      <form id="project-form">
+        <span class="eyebrow">LOCAL NOTEBOOK</span>
+        <h2>New project</h2>
+        <p>Start a separate chat. JARVIS can use this project's saved notes when you ask Ollama a question.</p>
+        <label>Project name<input id="project-name" required maxlength="48" placeholder="DSA practice" autocomplete="off" /></label>
+        <small id="project-error" role="alert"></small>
+        <div><button class="text-button" id="project-cancel" type="button">Cancel</button>
+          <button class="primary-button" type="submit">Create project</button></div>
+      </form>
+    </dialog>
+    <div class="toast hidden" id="toast" role="status"></div>
+  </body>
+</html>

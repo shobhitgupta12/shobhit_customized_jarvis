@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+data/
+voice/piper-runtime/
+voice/whisper-runtime/
+voice/models/
+desktop/bin/
+
+# Local settings, private development notes and credentials
+.vscode/
+progress.md
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.sqlite3*
